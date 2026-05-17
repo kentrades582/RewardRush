@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover">
+<title>RewardRush</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<script type="module" src="https://unpkg.com/@dotlottie/player-component@2.7.12/dist/dotlottie-player.mjs"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#0a0c14;--bg2:rgba(255,255,255,0.04);
+  --border:rgba(255,255,255,0.08);--border2:rgba(255,184,0,0.22);
+  --gold:#FFB800;--gold2:#FF8C00;--gold3:#FFE066;
+  --green:#00D47E;--green2:#00A862;
+  --red:#FF3B5C;--blue:#4DA6FF;
+  --text:#F0EDF8;--text2:#8892B4;--text3:#4A5070;
+  --bnav:70px;--hdr:58px;--r:14px;--rs:10px;
+}
+html,body{height:100%;background:var(--bg);}
+body{color:var(--text);font-family:"Nunito",system-ui,sans-serif;font-size:14px;line-height:1.5;overflow-x:hidden;}
+.bgimg{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;background:url("bg.png") center center/cover no-repeat;opacity:0.15;pointer-events:none;}
+.bgovl{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;background:radial-gradient(ellipse at 50% 0%,rgba(255,184,0,0.07) 0%,transparent 55%),linear-gradient(180deg,rgba(10,12,20,0.6) 0%,rgba(10,12,20,0.96) 100%);pointer-events:none;}
+#lo{position:fixed;inset:0;background:var(--bg);z-index:9999;display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;}
+.sp{width:36px;height:36px;border:3px solid rgba(255,184,0,0.15);border-top:3px solid var(--gold);border-radius:50%;animation:spin .85s linear infinite;}
+.spsm{width:14px;height:14px;border:2px solid rgba(255,184,0,0.2);border-top:2px solid var(--gold);border-radius:50%;animation:spin .85s linear infinite;display:inline-block;vertical-align:middle;}
+@keyframes spin{to{transform:rotate(360deg);}}
+#coinburst{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:8000;pointer-events:none;display:none;width:220px;height:220px;}
+.cmod{position:fixed;inset:0;z-index:999;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,0.85);backdrop-filter:blur(12px);}
+.cmbox{background:linear-gradient(135deg,rgba(20,15,0,0.98),rgba(12,10,18,0.98));border:2px solid rgba(255,184,0,0.3);border-radius:22px;padding:28px 22px;text-align:center;max-width:280px;width:88%;position:relative;}
+.cmbox::before{content:"";position:absolute;top:0;left:15%;right:15%;height:2px;background:linear-gradient(90deg,transparent,var(--gold),var(--gold2),transparent);}
+@keyframes cpop{0%{transform:scale(.4)rotate(-15deg);}75%{transform:scale(1.15)rotate(5deg);}100%{transform:scale(1)rotate(0);}}
+@keyframes ppop{from{opacity:0;transform:scale(.4);}to{opacity:1;transform:scale(1);}}
+.cmic{font-size:60px;animation:cpop .6s cubic-bezier(.34,1.56,.64,1);}
+.cmpts{font-size:40px;font-weight:900;background:linear-gradient(90deg,var(--gold3),var(--gold),var(--gold2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:ppop .5s ease .35s both;}
+#auth{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:20px;}
+.awrap{width:100%;max-width:380px;position:relative;z-index:1;}
+.atop{text-align:center;margin-bottom:28px;}
+.alogo{width:76px;height:76px;border-radius:22px;overflow:hidden;display:inline-block;margin-bottom:12px;box-shadow:0 0 40px rgba(255,184,0,0.35);}
+.alogo img{width:100%;height:100%;object-fit:cover;}
+.abrand{font-size:28px;font-weight:900;letter-spacing:-.5px;}
+.abrand .r{color:var(--gold3);}.abrand .u{color:var(--gold2);}
+.asub{font-size:12px;color:var(--text2);margin-top:5px;}
+.acard{background:rgba(12,14,22,0.97);border:1px solid var(--border);border-radius:20px;padding:26px 22px;position:relative;overflow:hidden;backdrop-filter:blur(20px);}
+.acard::before{content:"";position:absolute;top:0;left:15%;right:15%;height:2px;background:linear-gradient(90deg,transparent,var(--gold),var(--gold2),transparent);border-radius:2px;}
+.ah{font-size:20px;font-weight:800;margin-bottom:3px;}
+.ash{font-size:12px;color:var(--text2);margin-bottom:18px;}
+.aerr{background:rgba(255,59,92,.1);border:1px solid rgba(255,59,92,.3);color:var(--red);border-radius:var(--rs);padding:9px 12px;font-size:12px;margin-bottom:12px;display:none;}
+.aok{background:rgba(0,212,126,.1);border:1px solid rgba(0,212,126,.3);color:var(--green);border-radius:var(--rs);padding:9px 12px;font-size:12px;margin-bottom:12px;display:none;}
+.fl{margin-bottom:14px;}.fl label{display:block;font-size:10px;font-weight:800;color:var(--text3);text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px;}
+.fl input{width:100%;padding:12px 14px;border-radius:var(--rs);border:1px solid var(--border);background:rgba(255,255,255,.04);font-family:inherit;font-size:14px;font-weight:600;color:var(--text);transition:all .2s;}
+.fl input:focus{outline:none;border-color:var(--gold);background:rgba(255,184,0,.04);}
+.fl input::placeholder{color:var(--text3);}
+.abtn{width:100%;padding:14px;border-radius:var(--rs);border:none;background:linear-gradient(135deg,var(--gold3),var(--gold),var(--gold2));color:#0a0500;font-size:15px;font-weight:900;font-family:inherit;cursor:pointer;transition:all .2s;margin-top:4px;letter-spacing:-.3px;}
+.abtn:hover{box-shadow:0 0 28px rgba(255,184,0,.4);}
+.abtn:disabled{opacity:.5;cursor:not-allowed;}
+.asw{text-align:center;margin-top:14px;font-size:12px;color:var(--text2);}
+.asw a{color:var(--gold);cursor:pointer;font-weight:700;}
+.frow{text-align:right;margin:-8px 0 12px;}.frow a{font-size:11px;color:var(--text2);cursor:pointer;}
+.frow a:hover{color:var(--gold);}
+#app{display:none;position:relative;z-index:1;}
+.hdr{position:fixed;top:0;left:0;right:0;height:var(--hdr);background:rgba(10,12,20,.93);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);z-index:50;display:flex;align-items:center;padding:0 16px;gap:10px;}
+.hdr-li{width:32px;height:32px;border-radius:9px;overflow:hidden;box-shadow:0 0 14px rgba(255,184,0,.3);}
+.hdr-li img{width:100%;height:100%;object-fit:cover;}
+.hdr-br{font-size:16px;font-weight:900;letter-spacing:-.4px;}
+.hdr-br .r{color:var(--gold3);}.hdr-br .u{color:var(--gold2);}
+.hdr-bal{margin-left:auto;background:rgba(0,212,126,.1);border:1px solid rgba(0,212,126,.25);border-radius:20px;padding:5px 14px;display:flex;align-items:center;gap:6px;}
+.hdr-pts{font-size:14px;font-weight:900;color:var(--green);}
+.hdr-r{display:flex;align-items:center;gap:6px;margin-left:8px;}
+.hdr-u{font-size:11px;color:var(--text2);max-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.hdr-ab{font-size:9px;font-weight:700;background:rgba(77,166,255,.1);color:var(--blue);border:1px solid rgba(77,166,255,.2);border-radius:8px;padding:2px 7px;display:none;}
+.hdr-so{padding:5px 10px;border-radius:14px;font-size:10px;font-weight:700;cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--text2);font-family:inherit;}
+.hdr-so:hover{border-color:rgba(255,59,92,.4);color:var(--red);}
+.main{padding-top:calc(var(--hdr) + 16px);padding-bottom:calc(var(--bnav) + 16px);padding-left:16px;padding-right:16px;max-width:500px;margin:0 auto;position:relative;z-index:1;}
+.bnav{position:fixed;bottom:0;left:0;right:0;height:var(--bnav);background:rgba(10,12,20,.97);backdrop-filter:blur(20px);border-top:1px solid var(--border);z-index:50;display:flex;align-items:stretch;padding:0 4px;padding-bottom:env(safe-area-inset-bottom);}
+.bi{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;border:none;background:transparent;color:var(--text3);font-family:inherit;font-size:10px;font-weight:700;transition:all .2s;border-radius:10px;position:relative;}
+.bi:hover{color:var(--text2);}.bi.act{color:var(--gold);}
+.bi-ic{font-size:22px;line-height:1;transition:transform .2s;}.bi.act .bi-ic{transform:scale(1.12);}
+.bidot{position:absolute;top:4px;right:calc(50% - 18px);min-width:16px;height:16px;background:var(--red);border-radius:8px;font-size:9px;font-weight:800;color:white;display:flex;align-items:center;justify-content:center;padding:0 4px;border:2px solid var(--bg);}
+.card{background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:var(--r);padding:16px;margin-bottom:10px;position:relative;overflow:hidden;backdrop-filter:blur(4px);}
+.card-gold{background:linear-gradient(135deg,rgba(255,184,0,.08),rgba(255,140,0,.04));border-color:rgba(255,184,0,.2);}
+.card-gold::before{content:"";position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--gold),var(--gold2),transparent);}
+.card-green{background:linear-gradient(135deg,rgba(0,212,126,.08),rgba(0,168,98,.04));border-color:rgba(0,212,126,.2);}
+.card-green::before{content:"";position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--green),var(--green2),transparent);}
+.streak-card{background:linear-gradient(135deg,rgba(255,100,0,.14),rgba(255,184,0,.07),rgba(10,12,20,.9));border:1px solid rgba(255,120,0,.3);border-radius:var(--r);padding:18px;margin-bottom:10px;position:relative;overflow:hidden;}
+.streak-card::before{content:"";position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,#FF6B00,#FFB800,transparent);}
+.streak-num{font-size:52px;font-weight:900;line-height:1;background:linear-gradient(90deg,var(--gold3),var(--gold),var(--gold2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+.nrbar{height:12px;background:rgba(255,255,255,.06);border-radius:6px;overflow:hidden;margin:10px 0 8px;}
+.nrfill{height:100%;border-radius:6px;background:linear-gradient(90deg,var(--gold2),var(--gold3),var(--gold));box-shadow:0 0 12px rgba(255,184,0,.5);transition:width 1.2s cubic-bezier(.4,0,.2,1);}
+.chest-ready{background:linear-gradient(135deg,rgba(0,212,126,.12),rgba(10,12,20,.9));border:2px solid rgba(0,212,126,.35);animation:cpulse 2s ease-in-out infinite;}
+@keyframes cpulse{0%,100%{box-shadow:0 0 0 rgba(0,212,126,0);}50%{box-shadow:0 0 20px rgba(0,212,126,.25);}}
+.chest-locked{background:rgba(255,255,255,.03);border:1px solid var(--border);}
+.chest-claimed{background:rgba(0,212,126,.06);border:1px solid rgba(0,212,126,.2);}
+.cseg{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.07);}
+.cseg.on{background:var(--green);box-shadow:0 0 6px rgba(0,212,126,.5);}
+.tbar{height:8px;background:rgba(255,255,255,.06);border-radius:4px;overflow:hidden;margin:6px 0;}
+.tfill{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--gold2),var(--gold3));transition:width .8s cubic-bezier(.4,0,.2,1);box-shadow:0 0 8px rgba(255,184,0,.3);}
+.sh{display:flex;align-items:center;justify-content:space-between;margin:14px 0 10px;}
+.st{font-size:11px;font-weight:800;color:var(--text2);text-transform:uppercase;letter-spacing:1px;}
+.stag{font-size:10px;font-weight:700;padding:3px 9px;border-radius:8px;}
+.tgold{background:rgba(255,184,0,.1);color:var(--gold3);border:1px solid rgba(255,184,0,.2);}
+.tblue{background:rgba(77,166,255,.1);color:var(--blue);border:1px solid rgba(77,166,255,.2);}
+.tgreen{background:rgba(0,212,126,.1);color:var(--green);border:1px solid rgba(0,212,126,.2);}
+.mc{border-radius:var(--r);padding:14px 16px;margin-bottom:8px;position:relative;overflow:hidden;transition:transform .15s,box-shadow .15s;backdrop-filter:blur(4px);}
+.mc:hover:not(.mcdone){transform:translateY(-1px);box-shadow:0 6px 24px rgba(0,0,0,.35);}
+.mcu{background:rgba(255,255,255,.04);border:1px solid rgba(255,184,0,.15);}
+.mcu::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,var(--gold3),var(--gold2));border-radius:3px 0 0 3px;}
+.mcb{background:rgba(255,255,255,.04);border:1px solid rgba(77,166,255,.15);}
+.mcb::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,#4DA6FF,#1A7FE8);border-radius:3px 0 0 3px;}
+.mco{background:rgba(255,255,255,.04);border:1px solid rgba(0,212,126,.15);}
+.mco::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,var(--green),var(--green2));border-radius:3px 0 0 3px;}
+.mcdone{opacity:.5;}
+.mic{width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;}
+.micg{background:rgba(255,184,0,.1);border:1px solid rgba(255,184,0,.2);}
+.micb{background:rgba(77,166,255,.1);border:1px solid rgba(77,166,255,.2);}
+.mico{background:rgba(0,212,126,.1);border:1px solid rgba(0,212,126,.2);}
+.mamt{font-size:20px;font-weight:900;line-height:1;color:var(--green);}
+.mamsub{font-size:10px;color:var(--text2);margin-top:1px;}
+.msegs{display:flex;gap:3px;margin:6px 0;}
+.mseg{height:5px;flex:1;border-radius:3px;background:rgba(255,255,255,.06);}
+.mseg.on{background:var(--blue);}.mseg.full{background:var(--green);}
+.mbtn{width:100%;padding:13px;border-radius:10px;border:none;font-family:inherit;font-size:14px;font-weight:800;cursor:pointer;transition:all .2s;margin-top:10px;letter-spacing:-.2px;}
+.mbgold{background:linear-gradient(135deg,var(--gold3),var(--gold),var(--gold2));color:#0a0500;box-shadow:0 3px 14px rgba(255,184,0,.25);}
+.mbgold:hover{box-shadow:0 3px 22px rgba(255,184,0,.45);}
+.mbblue{background:linear-gradient(135deg,#4DA6FF,#1A7FE8);color:#fff;box-shadow:0 3px 14px rgba(77,166,255,.2);}
+.mbgreen{background:linear-gradient(135deg,var(--green),var(--green2));color:#001a0a;font-weight:900;box-shadow:0 3px 14px rgba(0,212,126,.2);}
+.mbdone{background:rgba(255,255,255,.04);color:var(--text3);border:1px solid var(--border);cursor:default;}
+.mbload{background:rgba(255,184,0,.08);color:var(--gold);border:1px solid rgba(255,184,0,.2);cursor:not-allowed;}
+.podium{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px;}
+.podc{border-radius:14px;padding:14px 8px;text-align:center;position:relative;backdrop-filter:blur(4px);}
+.pod1{background:linear-gradient(160deg,rgba(255,184,0,.14),rgba(10,12,20,.9));border:1px solid rgba(255,184,0,.28);}
+.pod1::before{content:"";position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent);border-radius:14px 14px 0 0;}
+.pod2{background:rgba(255,255,255,.04);border:1px solid rgba(180,180,200,.15);}
+.pod3{background:rgba(255,255,255,.04);border:1px solid rgba(180,120,80,.15);}
+.lbcard{background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:14px;overflow:hidden;}
+.lbrow{display:flex;align-items:center;gap:10px;padding:11px 14px;border-bottom:1px solid var(--border);}
+.lbrow:last-child{border-bottom:none;}
+.lbrow.me{background:rgba(255,184,0,.06);border-left:3px solid var(--gold);}
+.lbav{width:28px;height:28px;border-radius:50%;background:rgba(255,184,0,.1);border:1px solid rgba(255,184,0,.2);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;color:var(--gold3);flex-shrink:0;}
+.balhero{background:linear-gradient(135deg,rgba(255,184,0,.1),rgba(10,12,20,.96));border:1px solid rgba(255,184,0,.2);border-radius:var(--r);padding:22px;margin-bottom:12px;position:relative;overflow:hidden;text-align:center;backdrop-filter:blur(6px);}
+.balhero::before{content:"";position:absolute;top:0;left:10%;right:10%;height:2px;background:linear-gradient(90deg,transparent,var(--gold),var(--gold2),transparent);}
+.balbig{font-size:46px;font-weight:900;background:linear-gradient(90deg,var(--gold3),var(--gold),var(--gold2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1;margin-bottom:6px;}
+.pendcard{background:rgba(0,30,18,.9);border:2px solid rgba(0,212,126,.3);border-radius:14px;padding:14px;margin-bottom:10px;display:flex;align-items:flex-start;gap:12px;}
+.rcard{border-radius:14px;padding:14px;margin-bottom:8px;display:flex;align-items:center;gap:12px;transition:all .2s;backdrop-filter:blur(4px);}
+.rcelig{background:rgba(255,255,255,.04);border:1px solid rgba(255,184,0,.25);}
+.rcelig:hover{border-color:rgba(255,184,0,.5);transform:translateY(-1px);}
+.rclocked{background:rgba(255,255,255,.02);border:1px solid var(--border);}
+.histitem{background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:6px;display:flex;align-items:center;gap:12px;}
+.trustbox{background:rgba(255,255,255,.02);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:12px;}
+.trow{display:flex;align-items:flex-start;gap:10px;padding:6px 0;border-bottom:1px solid var(--border);}
+.trow:last-child{border-bottom:none;}
+.tnum{width:20px;height:20px;border-radius:50%;background:rgba(255,184,0,.1);border:1px solid rgba(255,184,0,.2);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;color:var(--gold3);flex-shrink:0;margin-top:1px;}
+.msglink{background:rgba(0,30,15,.9);border:1px solid rgba(0,212,126,.2);border-radius:14px;padding:14px;display:flex;align-items:center;gap:12px;text-decoration:none;transition:all .2s;margin-bottom:12px;backdrop-filter:blur(4px);}
+.msglink:hover{border-color:rgba(0,212,126,.4);}
+.msgic{width:42px;height:42px;border-radius:50%;background:linear-gradient(135deg,var(--green),var(--green2));display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+.agrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;}
+.astat{background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:14px;padding:14px;text-align:center;}
+.asec{background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:14px;overflow:hidden;margin-bottom:10px;}
+.asch{padding:14px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.asch h3{font-size:14px;font-weight:700;}
+.apit{padding:13px 16px;border-bottom:1px solid var(--border);display:flex;align-items:flex-start;gap:10px;}
+.apit:last-child{border-bottom:none;}
+.adjf{background:rgba(255,255,255,.02);border-top:1px solid var(--border);padding:12px 16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;}
+.badge{display:inline-flex;align-items:center;font-size:10px;font-weight:700;padding:3px 8px;border-radius:8px;white-space:nowrap;text-transform:uppercase;letter-spacing:.3px;}
+.bgold{background:rgba(255,184,0,.1);color:var(--gold3);border:1px solid rgba(255,184,0,.2);}
+.bsilver{background:rgba(180,180,200,.07);color:#bbb;border:1px solid rgba(180,180,200,.15);}
+.bbronze{background:rgba(180,100,60,.1);color:#cd7f5a;border:1px solid rgba(180,100,60,.2);}
+.bgreen{background:rgba(0,212,126,.1);color:var(--green);border:1px solid rgba(0,212,126,.2);}
+.bpend{background:rgba(255,184,0,.1);color:var(--gold);border:1px solid rgba(255,184,0,.2);}
+.bred{background:rgba(255,59,92,.1);color:var(--red);border:1px solid rgba(255,59,92,.2);}
+.bmuted{background:rgba(255,255,255,.04);color:var(--text2);border:1px solid var(--border);}
+.blive{background:rgba(255,59,92,.08);color:#ff6060;border:1px solid rgba(255,59,92,.2);}
+.inp{padding:10px 12px;border-radius:var(--rs);border:1px solid var(--border);background:rgba(255,255,255,.04);font-family:inherit;font-size:12px;font-weight:600;color:var(--text);width:100%;transition:all .2s;}
+.inp:focus{outline:none;border-color:var(--gold);}
+.inp::placeholder{color:var(--text3);}
+.btn{padding:7px 14px;border-radius:var(--rs);font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;border:1px solid;transition:all .2s;white-space:nowrap;display:inline-flex;align-items:center;gap:5px;}
+.btng{border-color:rgba(255,184,0,.3);color:var(--gold3);background:transparent;}
+.btng:hover{background:rgba(255,184,0,.08);}
+.btngs{background:linear-gradient(135deg,var(--gold3),var(--gold));color:#0a0500;border-color:var(--gold);font-weight:900;}
+.btngrn{border-color:rgba(0,212,126,.3);color:var(--green);background:transparent;}
+.btngrn:hover{background:rgba(0,212,126,.08);}
+.btnred{border-color:rgba(255,59,92,.3);color:var(--red);background:transparent;}
+.btnred:hover{background:rgba(255,59,92,.08);}
+.btng2{border-color:var(--border);color:var(--text2);background:transparent;font-size:11px;padding:5px 10px;}
+.btn:disabled{opacity:.2;cursor:not-allowed;}
+.ban{border-radius:var(--rs);padding:10px 14px;font-size:12px;display:flex;align-items:center;gap:8px;margin-bottom:10px;}
+.bok{background:rgba(0,212,126,.08);border:1px solid rgba(0,212,126,.25);color:var(--green);}
+.bwarn{background:rgba(255,184,0,.08);border:1px solid rgba(255,184,0,.2);color:var(--gold);}
+.berr{background:rgba(255,59,92,.08);border:1px solid rgba(255,59,92,.25);color:var(--red);}
+.empty{text-align:center;padding:28px;color:var(--text2);}
+.footer{text-align:center;padding:16px 0 8px;color:var(--text3);font-size:11px;border-top:1px solid var(--border);margin-top:8px;}
+.footer strong{color:var(--gold);}
+@keyframes floatUp{0%{opacity:1;transform:translateY(0) scale(1);}100%{opacity:0;transform:translateY(-60px) scale(1.1);}}
+.flt{position:fixed;font-size:15px;font-weight:900;color:var(--green);pointer-events:none;animation:floatUp 1.2s ease-out forwards;z-index:9999;background:rgba(0,18,8,.97);border:1px solid rgba(0,212,126,.3);border-radius:8px;padding:5px 12px;box-shadow:0 0 14px rgba(0,212,126,.2);}
+@keyframes bump{0%,100%{transform:scale(1);}50%{transform:scale(1.1);}}.bump{animation:bump .28s ease;}
+@keyframes fi{from{opacity:0;transform:translateY(-8px);}to{opacity:1;transform:translateY(0);}}.fi{animation:fi .25s ease;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.5;}}.pulse{animation:pulse 1.4s ease infinite;}
+::-webkit-scrollbar{width:3px;}::-webkit-scrollbar-track{background:transparent;}::-webkit-scrollbar-thumb{background:rgba(255,184,0,.15);}
+</style>
+</head>
+<body>
+<canvas id="bgcanvas" style="display:none"></canvas>
+<div class="bgimg"></div>
+<div class="bgovl"></div>
+<div id="lo" style="display:none"><div class="sp"></div><div style="color:var(--gold);font-size:13px;font-weight:700" id="lmsg">Loading...</div></div>
+<div id="coinburst"><dotlottie-player src="coins.lottie" autoplay loop style="width:220px;height:220px"></dotlottie-player></div>
+<div class="cmod" id="cmod">
+  <div class="cmbox">
+    <div class="cmic">🎉</div>
+    <div style="font-size:12px;color:var(--text2);margin:8px 0 4px">Daily Bonus Chest!</div>
+    <div class="cmpts" id="cmpts">+250 pts</div>
+    <div style="font-size:11px;color:var(--text2);margin:6px 0 16px">Added to your balance!</div>
+    <button class="mbtn mbgold" onclick="closeCM()" style="font-size:14px;padding:12px">Awesome! 🎉</button>
+  </div>
+</div>
+<div id="auth">
+  <div class="awrap">
+    <div class="atop">
+      <div class="alogo"><img src="logo.png" alt="RR" onerror="this.parentElement.outerHTML='<div class=alogo style=background:linear-gradient(135deg,#FFB800,#FF8C00);display:inline-flex;align-items:center;justify-content:center;font-size:34px;font-weight:900;color:#0a0500>R</div>'"></div>
+      <div class="abrand"><span class="r">Reward</span><span class="u">Rush</span></div>
+      <div class="asub">Earn Points. Unlock Freeplay. Rise the Ranks.</div>
+    </div>
+    <div class="acard">
+      <div id="lv">
+        <div class="ah">Welcome back 👋</div><div class="ash">Sign in to your account</div>
+        <div class="aerr" id="le"></div><div class="aok" id="lok"></div>
+        <div class="fl"><label>Email</label><input type="email" id="lem" placeholder="you@email.com" autocomplete="email"></div>
+        <div class="fl"><label>Password</label><input type="password" id="lpw" placeholder="Your password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doSI()"></div>
+        <div class="frow"><a onclick="showFP()">Forgot password?</a></div>
+        <button class="abtn" id="lbtn" onclick="doSI()">Sign In →</button>
+        <div class="asw">No account? <a onclick="showSU()">Sign up free</a></div>
+      </div>
+      <div id="sv" style="display:none">
+        <div class="ah">Join RewardRush 🚀</div><div class="ash">Create your free account</div>
+        <div class="aerr" id="se"></div><div class="aok" id="sok"></div>
+        <div class="fl"><label>Username</label><input type="text" id="su" placeholder="Choose a unique username" autocomplete="username"></div>
+        <div class="fl"><label>Email</label><input type="email" id="sem" placeholder="you@email.com" autocomplete="email"></div>
+        <div class="fl"><label>Password</label><input type="password" id="spw" placeholder="Min 6 characters" autocomplete="new-password" onkeydown="if(event.key==='Enter')doSU()"></div>
+        <button class="abtn" id="sbtn" onclick="doSU()">Create Account →</button>
+        <div class="asw">Have an account? <a onclick="showLI()">Sign in</a></div>
+      </div>
+      <div id="fv" style="display:none">
+        <div class="ah">Reset Password 🔑</div><div class="ash">Enter your email for a reset link</div>
+        <div class="aerr" id="fpe"></div><div class="aok" id="fpok"></div>
+        <div class="fl"><label>Email</label><input type="email" id="fpem" placeholder="you@email.com"></div>
+        <button class="abtn" onclick="doFP()">Send Reset Link →</button>
+        <div class="asw"><a onclick="showLI()">Back to sign in</a></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="app">
+  <header class="hdr">
+    <div style="display:flex;align-items:center;gap:9px">
+      <div class="hdr-li"><img src="logo.png" alt="R" onerror="this.parentElement.style.cssText='background:linear-gradient(135deg,#FFB800,#FF8C00);display:flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:9px;box-shadow:0 0 14px rgba(255,184,0,.3)';this.parentElement.innerHTML='<span style=font-size:14px;font-weight:900;color:#0a0500>R</span>'"></div>
+      <div class="hdr-br"><span class="r">Reward</span><span class="u">Rush</span></div>
+    </div>
+    <div class="hdr-bal"><span style="font-size:14px">💰</span><span class="hdr-pts" id="np">0 pts</span></div>
+    <div class="hdr-r">
+      <span class="hdr-u" id="nu"></span>
+      <span class="hdr-ab" id="nab">Admin</span>
+      <button class="hdr-so" onclick="doSO()">Sign out</button>
+    </div>
+  </header>
+  <main class="main" id="mwrap"><div id="main"></div></main>
+  <nav class="bnav">
+    <button class="bi act" id="bn-home"   onclick="gp('home')"><span class="bi-ic">🏠</span><span>Home</span></button>
+    <button class="bi"     id="bn-tasks"  onclick="gp('tasks')"><span class="bi-ic">⚡</span><span>Tasks</span></button>
+    <button class="bi"     id="bn-ranks"  onclick="gp('ranks')"><span class="bi-ic">🏆</span><span>Rankings</span></button>
+    <button class="bi"     id="bn-redeem" onclick="gp('redeem')"><span class="bi-ic">🎁</span><span>Redeem</span><span class="bidot" id="rn" style="display:none">1</span></button>
+    <button class="bi"     id="bn-admin"  onclick="gp('admin')" style="display:none"><span class="bi-ic">⚙️</span><span>Admin</span><span class="bidot" id="an" style="display:none">0</span></button>
+  </nav>
+</div>
+<script>
+
+const SU='https://ckvulloqgwjuarkddzrk.supabase.co';
+const SK='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNrdnVsbG9xZ3dqdWFya2RkenJrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU2NjQwMjUsImV4cCI6MjA5MTI0MDAyNX0.dQItNIimtG85szDRdiGqBBpsrZLSx4m9NUltjXUrMO0';
+const ADM='kentrades582@gmail.com';
+const MSG='https://www.facebook.com/share/18Z2AAr3JY/?mibextid=wwXIfr';
+const CR=3,AM=5,SM=2,CD=7;
+const {createClient}=supabase;const db=createClient(SU,SK);
+let U=null,P=null,TC=[],OC=[],UR=[],LB=[],AU=[],AR=[],TB={};
+const UI={page:'home',au:null,aa:'',af:{n:'',p:'',v:''}};
+const TASKS=[
+  {id:0,n:'Daily Check-In',s:'Keep your streak alive every day!',pts:5,ic:'📅',type:'once_daily',max:1},
+  {id:1,n:'Watch Rewarded Ad',s:'Earn points for watching — max 5 today',pts:10,ic:'▶️',type:'capped',max:AM},
+  {id:2,n:'Complete an Offer',s:'Real offers from top advertisers — no cap',pts:350,ic:'🎯',type:'unlimited'},
+  {id:3,n:'Complete a Survey',s:'Answer questions and earn big — no cap',pts:500,ic:'📋',type:'unlimited'},
+  {id:4,n:'Refer a Player',s:'Invite a friend who completes 1 task',pts:1500,ic:'👥',type:'unlimited'},
+  {id:5,n:'Share a Post',s:'Share our approved content — max 2 today',pts:25,ic:'📣',type:'capped',max:SM},
+  {id:6,n:'Join Our Group',s:'One-time bonus for joining the community',pts:50,ic:'💬',type:'one_time'},
+  {id:7,n:'Verify Profile',s:'Upload ID for one-time verification bonus',pts:100,ic:'✅',type:'one_time'},
+];
+const OT=TASKS.filter(t=>t.type==='one_time').map(t=>t.id);
+
+(function(){const c=document.getElementById('bgcanvas');if(!c)return;const x=c.getContext('2d');let W,H,P2=[];function rs(){W=c.width=innerWidth;H=c.height=innerHeight;}rs();addEventListener('resize',rs);function r(a,b){return a+Math.random()*(b-a);}class Pt{constructor(){this.reset(true);}reset(i=false){this.x=r(0,W);this.y=i?r(0,H):H+10;this.s=r(0.4,1.6);this.sp=r(0.15,0.55);this.o=r(0.06,0.3);this.c=Math.random()>0.65?'255,187,0':'255,120,0';this.d=(Math.random()-0.5)*0.15;}update(){this.y-=this.sp;this.x+=this.d;this.o-=0.0005;if(this.y<-10||this.o<=0)this.reset();}draw(){x.beginPath();x.arc(this.x,this.y,this.s,0,Math.PI*2);x.fillStyle='rgba('+this.c+','+this.o+')';x.fill();}}for(let i=0;i<60;i++)P2.push(new Pt());(function loop(){x.clearRect(0,0,W,H);P2.forEach(p=>{p.update();p.draw();});requestAnimationFrame(loop);})();})();
+
+function sl(m='Loading...'){document.getElementById('lmsg').textContent=m;document.getElementById('lo').style.display='flex';}
+function hl(){document.getElementById('lo').style.display='none';}
+function sa(){document.getElementById('auth').style.display='flex';document.getElementById('app').style.display='none';}
+function sap(){document.getElementById('auth').style.display='none';document.getElementById('app').style.display='block';}
+function showLI(){['lv','sv','fv'].forEach((id,i)=>document.getElementById(id).style.display=i===0?'block':'none');}
+function showSU(){['lv','sv','fv'].forEach((id,i)=>document.getElementById(id).style.display=i===1?'block':'none');}
+function showFP(){['lv','sv','fv'].forEach((id,i)=>document.getElementById(id).style.display=i===2?'block':'none');}
+function se(id,m){const el=document.getElementById(id);if(el){el.textContent=m;el.style.display=m?'block':'none';}}
+function so2(id,m){const el=document.getElementById(id);if(el){el.textContent=m;el.style.display=m?'block':'none';}}
+function sf(pts){
+  const el=document.createElement('div');
+  el.className='flt';
+  el.textContent='+'+pts.toLocaleString()+' pts';
+  el.style.cssText='left:50%;top:110px;transform:translateX(-50%)';
+  document.body.appendChild(el);
+  setTimeout(()=>el.remove(),1300);
+  const cb=document.getElementById('coinburst');
+  if(cb){cb.style.display='block';setTimeout(()=>{cb.style.display='none';},2000);}
+}
+function sb(type,msg){const m=document.getElementById('main');const b=document.createElement('div');b.className='ban fi b'+(type==='success'?'ok':type==='error'?'err':'warn');b.innerHTML=(type==='success'?'✓ ':type==='error'?'✗ ':'⚠ ')+msg;m.insertBefore(b,m.firstChild);setTimeout(()=>b.remove(),5000);}
+function unp(){if(!P)return;const n=document.getElementById('np');n.textContent=(P.points||0).toLocaleString()+' pts';n.classList.remove('bump');setTimeout(()=>n.classList.add('bump'),10);}
+function closeCM(){document.getElementById('cmod').style.display='none';render();}
+const f=n=>Number(n||0).toLocaleString();
+const tc=t=>({gold:'bgold',silver:'bsilver',bronze:'bbronze'}[t]||'bbronze');
+const tl=t=>t?t[0].toUpperCase()+t.slice(1):'Bronze';
+const mc=r=>({1:'#FFE066',2:'#bbb',3:'#cd7f5a'}[r]||'var(--text3)');
+function gt(lp){if(lp>=50000)return'gold';if(lp>=10000)return'silver';return'bronze';}
+function ts(d){const s=Math.floor((Date.now()-new Date(d).getTime())/1000);if(s<60)return'just now';if(s<3600)return Math.floor(s/60)+'m ago';if(s<86400)return Math.floor(s/3600)+'h ago';return Math.floor(s/86400)+'d ago';}
+function upb(){const p=AR.filter(r=>r.status==='pending').length;const mp=UR.filter(r=>r.status==='pending').length;const an=document.getElementById('an');const rn=document.getElementById('rn');if(an){an.textContent=p;an.style.display=p>0?'flex':'none';}if(rn){rn.textContent=mp;rn.style.display=mp>0?'flex':'none';}}
+
+async function doSI(){
+  const em=document.getElementById('lem').value.trim(),pw=document.getElementById('lpw').value;
+  if(!em||!pw)return se('le','Please fill in all fields.');
+  se('le','');const btn=document.getElementById('lbtn');btn.disabled=true;btn.innerHTML='<span class="spsm"></span> Signing in...';
+  const{data,error}=await db.auth.signInWithPassword({email:em,password:pw});
+  btn.disabled=false;btn.textContent='Sign In →';
+  if(error){const msg=error.message.includes('Invalid')||error.message.includes('invalid')?'Wrong email or password. Try again.':error.message.includes('confirm')||error.message.includes('Email')?'Please check your email to verify your account first, then sign in.':error.message;return se('le',msg);}
+  U=data.user;await loadApp();
+}
+async function doSU(){
+  const un=document.getElementById('su').value.trim(),em=document.getElementById('sem').value.trim(),pw=document.getElementById('spw').value;
+  if(!un||!em||!pw)return se('se','Please fill in all fields.');
+  if(un.length<3)return se('se','Username must be at least 3 characters.');
+  if(!/^[a-zA-Z0-9_]+$/.test(un))return se('se','Username: letters, numbers, underscore only.');
+  if(pw.length<6)return se('se','Password must be at least 6 characters.');
+  const{data:ex}=await db.from('profiles').select('id').eq('username',un).limit(1);
+  if(ex&&ex.length)return se('se','Username taken. Try another.');
+  se('se','');const btn=document.getElementById('sbtn');btn.disabled=true;btn.innerHTML='<span class="spsm"></span> Creating...';
+  const{error}=await db.auth.signUp({email:em,password:pw,options:{data:{username:un}}});
+  btn.disabled=false;btn.textContent='Create Account →';
+  if(error)return se('se',error.message.includes('already registered')?'Email already registered. Try signing in.':error.message);
+  so2('sok','Account created! Check your email, then sign in.');
+}
+async function doFP(){
+  const em=document.getElementById('fpem').value.trim();if(!em)return se('fpe','Enter your email.');se('fpe','');
+  const{error}=await db.auth.resetPasswordForEmail(em,{redirectTo:location.href});
+  if(error)return se('fpe',error.message);so2('fpok','Reset link sent! Check your inbox.');
+}
+async function doSO(){await db.auth.signOut();U=null;P=null;TC=[];OC=[];UR=[];LB=[];AU=[];AR=[];sa();}
+
+async function loadApp(){
+  sl('Loading your dashboard...');
+  await Promise.all([lp(),lc(),lur()]);
+  LB=await flb();hl();sap();
+  document.getElementById('nu').textContent=P.username||'Player';
+  document.getElementById('np').textContent=(P.points||0).toLocaleString()+' pts';
+  document.getElementById('nab').style.display=(U.email===ADM)?'inline-flex':'none';
+  document.getElementById('bn-admin').style.display=(U.email===ADM)?'flex':'none';
+  upb();render();sr();
+}
+async function lp(){const{data}=await db.from('profiles').select('*').eq('id',U.id).single();if(!data)return;P=data;const t=gt(data.lifetime_points||0);if(t!==data.tier){await db.from('profiles').update({tier:t}).eq('id',U.id);P.tier=t;}}
+async function lc(){const td=new Date().toISOString().split('T')[0];const{data:t}=await db.from('task_completions').select('*').eq('user_id',U.id).gte('completed_at',td+'T00:00:00.000Z');TC=t||[];const{data:o}=await db.from('task_completions').select('task_id').eq('user_id',U.id).in('task_id',OT);OC=o||[];}
+async function lur(){const{data}=await db.from('redemptions').select('*').eq('user_id',U.id).order('created_at',{ascending:false}).limit(10);UR=data||[];}
+async function flb(){const{data}=await db.from('profiles').select('username,points,lifetime_points,tier').order('points',{ascending:false}).limit(10);return data||[];}
+function gc(id){return TC.filter(c=>c.task_id===id).length;}
+function im(t){if(t.type==='one_time')return OC.some(c=>c.task_id===t.id);if(t.type==='once_daily')return gc(t.id)>=1;if(t.type==='capped')return gc(t.id)>=(t.max||1);return false;}
+function cd(){return TASKS.filter(t=>im(t)).length;}
+function icc(){const td=new Date().toISOString().split('T')[0];return P&&P.chest_claimed_date===td;}
+async function doTask(id){
+  if(TB[id])return;const t=TASKS.find(x=>x.id===id);if(!t||im(t))return;
+  TB[id]=true;render();if(id===0)await hci();
+  const{error}=await db.from('task_completions').insert({user_id:U.id,task_id:id,points_earned:t.pts});
+  if(error){TB[id]=false;sb('error','Failed to save. Try again.');render();return;}
+  const np=(P.points||0)+t.pts,nl=(P.lifetime_points||0)+t.pts;
+  await db.from('profiles').update({points:np,lifetime_points:nl}).eq('id',U.id);
+  P.points=np;P.lifetime_points=nl;P.tier=gt(nl);await lc();TB[id]=false;sf(t.pts);unp();render();
+}
+async function hci(){const td=new Date().toISOString().split('T')[0];const y=new Date();y.setDate(y.getDate()-1);const ys=y.toISOString().split('T')[0];let ns=1;if(P.last_checkin===ys)ns=(P.streak||0)+1;else if(P.last_checkin===td)ns=P.streak||1;await db.from('profiles').update({streak:ns,last_checkin:td}).eq('id',U.id);P.streak=ns;P.last_checkin=td;}
+async function dcc(){const td=new Date().toISOString().split('T')[0];if(icc()||cd()<CR)return;const b=Math.floor(Math.random()*451)+50;const np=(P.points||0)+b,nl=(P.lifetime_points||0)+b;await db.from('profiles').update({points:np,lifetime_points:nl,chest_claimed_date:td,chest_bonus:b}).eq('id',U.id);P.points=np;P.lifetime_points=nl;P.chest_claimed_date=td;P.chest_bonus=b;document.getElementById('cmpts').textContent='+'+b.toLocaleString()+' pts';document.getElementById('cmod').style.display='flex';unp();}
+function openOW(){
+  if(!U||!P)return;
+  const sid=encodeURIComponent(P.username||U.id);
+  const url='https://www.qckclk.com/wall/ILfWJm?subid='+sid;
+  const pop=window.open(url,'OW','width=430,height=720,scrollbars=yes,resizable=yes');
+  if(pop){pop.focus();}
+  else{window.open(url,'_blank');}
+  sb('success','Offers opened! Complete one to earn points.');
+}
+async function rr2(pts,reward){
+  const cp=P.points||0;if(cp<pts)return sb('warn','Need '+f(pts)+' pts. You have '+f(cp)+' pts.');
+  if(UR.some(r=>r.status==='pending'))return sb('warn','You have a pending redemption. Wait for it first.');
+  sl('Checking eligibility...');
+  const{data:last}=await db.from('redemptions').select('created_at').eq('user_id',U.id).in('status',['pending','done']).order('created_at',{ascending:false}).limit(1);
+  if(last&&last.length){const days=(Date.now()-new Date(last[0].created_at).getTime())/86400000;if(days<CD){hl();return sb('warn','Redeem once every 7 days. '+Math.ceil(CD-days)+' days remaining.');}}
+  const np=cp-pts;await db.from('profiles').update({points:np}).eq('id',U.id);P.points=np;
+  const{error}=await db.from('redemptions').insert({user_id:U.id,username:P.username,points:pts,reward,status:'pending'});
+  if(error){await db.from('profiles').update({points:cp}).eq('id',U.id);P.points=cp;hl();return sb('error','Failed. Try again.');}
+  await lur();hl();unp();upb();render();sb('success','Request submitted! We will process within 24 hours.');
+}
+async function ala(){sl('Loading...');const[u,r]=await Promise.all([db.from('profiles').select('*').order('points',{ascending:false}),db.from('redemptions').select('*').order('created_at',{ascending:false})]);AU=u.data||[];AR=r.data||[];hl();upb();render();}
+async function aap(id){await db.from('redemptions').update({status:'done'}).eq('id',id);const i=AR.findIndex(r=>r.id===id);if(i>=0)AR[i].status='done';upb();sb('success','Approved! Give freeplay to the player.');render();}
+async function arj(id){const r=AR.find(x=>x.id===id);if(!r)return;const{data:pp}=await db.from('profiles').select('points').eq('id',r.user_id).single();if(pp)await db.from('profiles').update({points:(pp.points||0)+r.points}).eq('id',r.user_id);await db.from('redemptions').update({status:'rejected'}).eq('id',id);const i=AR.findIndex(x=>x.id===id);if(i>=0)AR[i].status='rejected';upb();sb('warn','Rejected. Points restored.');render();}
+async function aar(){const fm=UI.af;if(!fm.n||!fm.p||!fm.v)return sb('warn','Fill all 3 fields.');const{data:pp}=await db.from('profiles').select('id,points').eq('username',fm.n).single();if(!pp)return sb('error','Username not found.');const pts=parseInt(fm.p);if(pp.points<pts)return sb('warn','Not enough points.');await db.from('profiles').update({points:pp.points-pts}).eq('id',pp.id);await db.from('redemptions').insert({user_id:pp.id,username:fm.n,points:pts,reward:fm.v,status:'pending'});UI.af={n:'',p:'',v:''};sb('success','Added.');await ala();}
+async function aap2(uid){const amt=parseInt(UI.aa);if(isNaN(amt))return sb('warn','Enter a valid number.');const u=AU.find(x=>x.id===uid);if(!u)return;const np=Math.max(0,(u.points||0)+amt),nl=amt>0?(u.lifetime_points||0)+amt:(u.lifetime_points||0);await db.from('profiles').update({points:np,lifetime_points:nl,tier:gt(nl)}).eq('id',uid);UI.au=null;UI.aa='';sb('success','Points updated.');await ala();}
+async function gp(page){UI.page=page;document.querySelectorAll('.bi').forEach(b=>b.classList.remove('act'));const bn=document.getElementById('bn-'+page);if(bn)bn.classList.add('act');if(page==='ranks')LB=await flb();if(page==='admin'&&AU.length===0)await ala();render();document.getElementById('mwrap').scrollTop=0;}
+function nr(){const tiers=[{pts:5000,v:'$5 freeplay'},{pts:10000,v:'$10 freeplay'},{pts:25000,v:'$25 freeplay'}];const p=P?P.points||0:0;for(const t of tiers)if(p<t.pts)return{...t,left:t.pts-p,pct:Math.round((p/t.pts)*100)};return{pts:25000,v:'$25 freeplay',left:0,pct:100};}
+
+function mbtn(t){
+  if(TB[t.id])return'<button class="mbtn mbload" disabled><span class="spsm"></span> Saving...</button>';
+  if(im(t))return'<button class="mbtn mbdone" disabled>✓ Mission Complete!</button>';
+  if(t.id===2)return'<button class="mbtn mbgold" onclick="openOW()">🎯 Open Offers →</button>';
+  const again=t.type==='unlimited'&&gc(t.id)>0;
+  if(again)return'<button class="mbtn mbgold" onclick="doTask('+t.id+')">⚡ Earn +'+f(t.pts)+' Again</button>';
+  if(t.type==='unlimited')return'<button class="mbtn mbgold" onclick="doTask('+t.id+')">🚀 Start Mission →</button>';
+  if(t.type==='capped')return'<button class="mbtn mbblue" onclick="doTask('+t.id+')">Claim +'+t.pts+' pts →</button>';
+  return'<button class="mbtn mbgreen" onclick="doTask('+t.id+')">✨ Claim Bonus →</button>';
+}
+
+function render(){if(!P)return;document.getElementById('main').innerHTML=pg();}
+function pg(){switch(UI.page){case'tasks':return rT();case'ranks':return rR();case'redeem':return rRd();case'admin':return rA();default:return rH();}}
+
+function rH(){
+  const n=nr();const pct=Math.min(100,n.pct);const lp=P.lifetime_points||0;const tp=P.tier;
+  const tpcts={bronze:Math.min(100,Math.round((lp/10000)*100)),silver:Math.min(100,Math.round(((lp-10000)/40000)*100)),gold:100};
+  const tpct=Math.max(0,tpcts[tp]||0);const done=cd();const ready=done>=CR;const claimed=icc();
+  const ul=TASKS.filter(t=>t.type==='unlimited').reduce((a,t)=>a+(gc(t.id)*t.pts),0);const str=P.streak||0;
+  return`
+<div class="shero fi">
+  <div class="sglow"></div>
+  <div style="position:relative">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px">
+      <span class="sfire">🔥</span>
+      <div><div class="snum">${str}</div><div style="font-size:13px;font-weight:700;color:var(--gold2)">DAY STREAK</div></div>
+      <div style="margin-left:auto;text-align:right">
+        <div style="font-size:10px;color:rgba(255,200,100,0.6);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:2px">Today earned</div>
+        <div style="font-size:22px;font-weight:900;color:var(--gold3)">${f(ul)} pts</div>
+      </div>
+    </div>
+    <div style="font-size:12px;color:rgba(255,200,100,0.7)">${str===0?'Start your streak today! Check in daily.':str<3?'Great start! Keep it going!':str<7?'Awesome streak! Do not break it!':'🏆 Legendary streak! You are on fire!'}</div>
+  </div>
+</div>
+<div class="phero fi">
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
+    <div class="pav">${(P.username||'?')[0].toUpperCase()}</div>
+    <div style="flex:1">
+      <div style="font-size:16px;font-weight:800;margin-bottom:4px">${P.username||'Player'}</div>
+      <span class="badge ${tc(tp)}">${tl(tp)} Member</span>
+    </div>
+    <div style="text-align:right">
+      <div style="font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:0.4px">Balance</div>
+      <div class="pbal">${f(P.points)} pts</div>
+    </div>
+  </div>
+  <div class="pss">
+    <div class="ps"><div class="psv">${f(lp)}</div><div class="psl">Lifetime pts</div></div>
+    <div class="ps"><div class="psv" style="color:var(--green)">${LB.length}</div><div class="psl">Players</div></div>
+    <div class="ps"><div class="psv" style="color:var(--blue)">${TASKS.filter(t=>im(t)).length}/${TASKS.length}</div><div class="psl">Done today</div></div>
+  </div>
+</div>
+<div class="nrc fi">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:2px">
+    <div style="display:flex;align-items:center;gap:10px">
+      <span style="font-size:28px">🎁</span>
+      <div><div style="font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:2px">Next reward</div><div style="font-size:20px;font-weight:900;background:linear-gradient(90deg,#FFE066,#FFBB00);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">${n.v}</div></div>
+    </div>
+    <div style="font-size:16px;font-weight:800;color:var(--gold)">${pct}%</div>
+  </div>
+  <div class="nrbar"><div class="nrfill" style="width:${pct}%"></div></div>
+  <div style="display:flex;justify-content:space-between">
+    <div style="font-size:12px;color:var(--text2)">${n.left>0?'<strong style=color:var(--gold3)>'+f(n.left)+' pts</strong> left to unlock':'<strong style=color:var(--green)>✓ You can redeem now!</strong>'}</div>
+    <div style="font-size:11px;color:var(--text3)">${f(P.points)} / ${f(n.pts)}</div>
+  </div>
+</div>
+<div class="cc ${claimed?'ccd':ready?'ccr':'ccl'} fi" onclick="${ready&&!claimed?'dcc()':''}">
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">
+    <span style="font-size:32px;transition:transform .3s">${claimed?'🎉':ready?'🎁':'🔒'}</span>
+    <div style="flex:1">
+      <div style="font-size:14px;font-weight:800;margin-bottom:2px">${claimed?'Bonus Chest Claimed!':ready?'Bonus Chest Ready — Tap to Open!':'Daily Bonus Chest'}</div>
+      <div style="font-size:12px;color:var(--text2)">${claimed?'You earned +'+(P.chest_bonus||0)+' pts bonus!':ready?'Reward: +50 to +500 pts — tap now!':'Complete '+CR+' tasks today · Reward: +50 to +500 pts'}</div>
+    </div>
+    <span class="badge ${claimed?'bgreen':ready?'blive pulse':'bmuted'}">${claimed?'✓ Done':ready?'OPEN':'Locked'}</span>
+  </div>
+  <div class="csegs">${Array.from({length:CR},(_,i)=>'<div class="cseg'+(done>i?' on':'')+'"></div>').join('')}</div>
+  <div style="font-size:11px;color:var(--text2)">${done}/${CR} tasks completed today</div>
+</div>
+<div class="tc fi">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
+    <div style="font-size:13px;font-weight:700">${tl(tp)} <span style="color:var(--text2)">→</span> ${tp==='gold'?'Max ✓':tp==='silver'?'Gold':'Silver'}</div>
+    <span class="badge ${tc(tp)}">${tpct}%</span>
+  </div>
+  <div class="tbar"><div class="tfill" style="width:${tpct}%"></div></div>
+  <div style="font-size:11px;color:var(--text2)">${tp==='gold'?'Max tier — +25% bonus active!':tp==='silver'?f(50000-lp)+' pts to Gold (+25% bonus)':f(10000-lp)+' pts to Silver tier'}</div>
+</div>`;}
+
+function rT(){
+  const str=P.streak||0;
+  const tot=TASKS.reduce((a,t)=>{if(t.type==='one_time')return a+(OC.filter(c=>c.task_id===t.id).length*t.pts);return a+(gc(t.id)*t.pts);},0);
+  return`
+<div class="sbanner fi">
+  <span style="font-size:28px">🔥</span>
+  <div>
+    <div style="font-size:10px;color:rgba(255,180,80,0.7);text-transform:uppercase;letter-spacing:0.6px">Streak</div>
+    <div style="font-size:26px;font-weight:900;color:var(--gold3);line-height:1">${str} Day${str===1?'':'s'}</div>
+  </div>
+  <div style="margin-left:auto;text-align:right">
+    <div style="font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:0.6px">Earned today</div>
+    <div style="font-size:22px;font-weight:900;color:var(--gold3)">${f(tot)} pts</div>
+  </div>
+</div>
+<div class="sh"><span class="st">⚡ Unlimited Missions</span><span class="stag tgold">No Cap</span></div>
+${TASKS.filter(t=>t.type==='unlimited').map(t=>`
+<div class="mc mcu${im(t)?' mcdone':''} fi">
+  <div class="mtop">
+    <div class="mic micg">${t.ic}</div>
+    <div style="flex:1;min-width:0"><div class="mti">${t.n}</div><div class="msu">${t.s}</div></div>
+    <div class="mpb"><div class="mpt mptg">+${f(t.pts)}</div><div class="mps">per mission</div></div>
+  </div>
+  ${gc(t.id)>0?'<div class="mdt">↺ Done '+gc(t.id)+'x — '+f(gc(t.id)*t.pts)+' pts earned</div>':''}
+  ${mbtn(t)}
+</div>`).join('')}
+<div class="sh" style="margin-top:6px"><span class="st">⏱ Daily Missions</span><span class="stag tblue">Capped</span></div>
+${TASKS.filter(t=>t.type==='capped'||t.type==='once_daily').map(t=>`
+<div class="mc mcb${im(t)?' mcdone':''} fi">
+  <div class="mtop">
+    <div class="mic micb">${t.ic}</div>
+    <div style="flex:1;min-width:0"><div class="mti">${t.n}</div><div class="msu">${t.s}</div></div>
+    <div class="mpb"><div class="mpt mptb">+${f(t.pts)}</div><div class="mps">${t.type==='capped'?gc(t.id)+'/'+t.max+' done':'once today'}</div></div>
+  </div>
+  ${t.type==='capped'?'<div class="msegs">'+Array.from({length:t.max},(_,i)=>'<div class="mseg'+(gc(t.id)>i?(gc(t.id)>=t.max?' full':' on'):'')+' "></div>').join('')+'</div><div class="mptxt">'+gc(t.id)+'/'+t.max+' claimed today'+(im(t)?' — All done! ✓':'')+'</div>':''}
+  ${mbtn(t)}
+</div>`).join('')}
+<div class="sh" style="margin-top:6px"><span class="st">🌟 One-Time Bonuses</span><span class="stag tgreen">Once Ever</span></div>
+${TASKS.filter(t=>t.type==='one_time').map(t=>`
+<div class="mc mco${im(t)?' mcdone':''} fi">
+  <div class="mtop">
+    <div class="mic mico">${t.ic}</div>
+    <div style="flex:1;min-width:0"><div class="mti">${t.n}</div><div class="msu">${t.s}</div></div>
+    <div class="mpb"><div class="mpt mpto">+${f(t.pts)}</div><div class="mps">one time</div></div>
+  </div>
+  ${mbtn(t)}
+</div>`).join('')}`;}
+
+function rR(){
+  if(!LB.length)return'<div class="empty"><div class="eic">🏆</div>No rankings yet. Be the first!</div>';
+  const medals=['🥇','🥈','🥉'];const top3=LB.slice(0,3);const mi=LB.findIndex(p=>p.username===P.username);
+  return`
+<div style="background:linear-gradient(135deg,#150F00,#07050C);border:2px solid rgba(255,187,0,0.2);border-radius:20px;padding:16px;margin-bottom:12px;text-align:center" class="fi">
+  <div style="font-size:11px;color:var(--text2);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:4px">Your Position</div>
+  <div style="font-size:40px;font-weight:900;background:linear-gradient(90deg,#FFE066,#FFBB00);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">#${mi>=0?mi+1:'?'}</div>
+  ${mi>0?'<div style="font-size:12px;color:var(--text2);margin-top:4px">'+f(LB[mi-1].points-(P.points||0))+' pts behind #'+mi+'</div>':'<div style="font-size:12px;color:var(--green);margin-top:4px">🏆 You are in the top 3!</div>'}
+</div>
+<div class="podium fi">
+  ${top3.map((p,i)=>`<div class="podc pod${i+1}"><div class="pmdn">${medals[i]}</div><div class="pnm">${p.username||'Player'}</div><div style="font-size:11px;font-weight:700;color:${mc(i+1)}">${f(p.points)} pts</div><div style="margin-top:5px"><span class="badge ${tc(p.tier)}" style="font-size:9px">${tl(p.tier)}</span></div></div>`).join('')}
+</div>
+<div class="lbcard fi">
+  ${LB.map((p,i)=>{const rank=i+1;const isMe=p.username===P.username;return'<div class="lbrow '+(isMe?'me':'')+'"><div style="width:22px;text-align:center;font-size:13px;font-weight:900;color:'+mc(rank)+';flex-shrink:0;'+(rank<=3?'text-shadow:0 0 8px currentColor':'')+'">'+ rank+'</div><div class="lbav">'+(p.username||'?')[0].toUpperCase()+'</div><div style="flex:1;font-size:13px;font-weight:'+(isMe?800:400)+'">'+( p.username||'Player')+(isMe?'<span style="font-size:10px;color:var(--gold);margin-left:4px">YOU</span>':'')+'</div><span class="badge '+tc(p.tier||'bronze')+'" style="font-size:9px">'+tl(p.tier||'bronze')+'</span><div style="font-size:12px;color:var(--text2);min-width:55px;text-align:right">'+f(p.points)+'</div></div>';}).join('')}
+</div>`;}
+
+function rRd(){
+  const n=nr();const pct=Math.min(100,n.pct);const cp=P.points||0;
+  const hp=UR.some(r=>r.status==="pending");
+  const opts=[{pts:5000,v:"$5 freeplay",d:"Entry reward",fn:"req5"},{pts:10000,v:"$10 freeplay",d:"Most popular",fn:"req10"},{pts:25000,v:"$25 freeplay",d:"Best value",fn:"req25"}];
+  let cards="";
+  for(const o of opts){
+    const can=cp>=o.pts&&!hp;const ne=cp<o.pts;
+    const ic=can?"🎁":"🔒";
+    const cls=can?"rcard rcelig":"rcard rclocked";
+    const iccls=can?"rcic rcice":"rcic rcicl";
+    const ttl=o.v;const pts=f(o.pts);
+    const need=ne?" · Need "+f(o.pts-cp)+" more":"";
+    const pend=hp?" · Pending active":"";
+    const btnlbl=hp?"Pending":ne?"Locked":"Request →";
+    const btnfn=can?' onclick="'+o.fn+'()"':"";
+    const btncls=can?"mbtn mbgold":"mbtn mbdone";
+    const dis=!can?" disabled":"";
+    cards+=`<div class="${cls} fi"><div class="${iccls}">${ic}</div><div style="flex:1"><div style="font-size:16px;font-weight:900;${can?"color:var(--gold3)":""}">${ttl}</div><div style="font-size:11px;color:var(--text2)">${pts} pts · ${o.d}${need}${pend}</div></div><button class="${btncls}"${dis}${btnfn} style="width:auto;padding:10px 16px;font-size:12px">${btnlbl}</button></div>`;
+  }
+  const hist=UR.length>0?"<div class=\"sh\" style=\"margin-top:6px\"><span class=\"st\">📋 Your History</span></div>"+UR.map(r=>`<div class="histitem fi"><div style="width:38px;height:38px;border-radius:10px;background:${r.status==="done"?"rgba(0,212,126,0.1)":r.status==="rejected"?"rgba(255,59,92,0.1)":"rgba(255,187,0,0.1)"};display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0">${r.status==="done"?"✓":r.status==="rejected"?"✗":"⏳"}</div><div style="flex:1"><div style="font-size:13px;font-weight:700">${r.reward}</div><div style="font-size:11px;color:var(--text2)">${f(r.points)} pts · ${ts(r.created_at)}</div></div><span class="badge ${r.status==="done"?"bgreen":r.status==="rejected"?"bred":"bpend"}">${r.status==="done"?"Fulfilled":r.status==="rejected"?"Rejected":"Pending"}</span></div>`).join(""):"";
+  const MSG2="https://www.facebook.com/share/18Z2AAr3JY/?mibextid=wwXIfr";
+  return`<div class="balhero fi">
+  <div style="font-size:11px;color:rgba(255,200,100,0.7);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:6px">Your Balance</div>
+  <div class="balbig">${f(cp)} pts</div>
+  <div style="font-size:13px;color:var(--text2);margin-bottom:12px">${n.left>0?`<strong style="color:var(--gold3)">${f(n.left)} pts</strong> left to unlock`:`<strong style="color:var(--green)">✓ You can redeem now!</strong>`}</div>
+  <div style="background:rgba(0,0,0,0.3);border-radius:8px;overflow:hidden;height:10px"><div style="height:100%;border-radius:8px;background:linear-gradient(90deg,#C87D00,#FFE066,#FF8C00);width:${pct}%;box-shadow:0 0 10px rgba(255,187,0,0.4);transition:width 1s"></div></div>
+</div>
+${hp?`<div class="pendcard fi"><div style="font-size:24px;flex-shrink:0">⏳</div><div><div style="font-size:14px;font-weight:800;color:var(--green);margin-bottom:3px">Redemption Pending!</div><div style="font-size:12px;color:var(--text2)">Your request is being processed. We will hand you freeplay within 24 hours.</div></div></div>`:""}
+<div class="sh"><span class="st">🎁 Request Freeplay</span></div>
+${cards}
+${hist}
+<div class="trustbox fi">
+  <div style="font-size:12px;font-weight:700;color:var(--text2);margin-bottom:8px">✓ How It Works</div>
+  ${["Request below — points reserved instantly","We review and approve within 24 hours","Freeplay handed to you directly — guaranteed","Max 1 redemption per 7 days"].map((s,i)=>`<div class="trow"><div class="tnum">${i+1}</div><div style="font-size:12px">${s}</div></div>`).join("")}
+</div>
+<a href="${MSG2}" target="_blank" class="msglink fi">
+  <div class="msgic">💬</div>
+  <div><div style="font-size:13px;font-weight:700;color:var(--text);margin-bottom:1px">Questions? Message us</div><div style="font-size:11px;color:var(--text2)">We reply on Messenger within hours</div></div>
+  <div style="margin-left:auto;color:var(--green);font-size:18px">›</div>
+</a>`;}
+function rA(){
+  const pend=AR.filter(r=>r.status==="pending");
+  const done=AR.filter(r=>r.status==="done").length;
+  const total=AU.reduce((a,u)=>a+(u.points||0),0);
+  return`<div class="agrid fi">
+  <div class="astat"><div class="asv">${AU.length}</div><div class="asl">Players</div></div>
+  <div class="astat"><div class="asv" style="color:var(--gold)">${pend.length}</div><div class="asl">⚠ Pending</div></div>
+  <div class="astat"><div class="asv" style="color:var(--green)">${done}</div><div class="asl">✓ Fulfilled</div></div>
+  <div class="astat"><div class="asv" style="color:var(--blue)">${f(total)}</div><div class="asl">Pts in circ.</div></div>
+</div>
+<div class="asec fi">
+  <div class="asch"><h3>Pending Requests</h3>${pend.length>0?`<span class="badge bpend">${pend.length}</span>`:`<span class="badge bgreen">All clear ✓</span>`}</div>
+  ${pend.length===0?`<div class="empty"><div class="eic">✅</div>No pending requests</div>`:pend.map(r=>`<div class="apit">
+    <div style="flex:1">
+      <div style="font-size:14px;font-weight:800;margin-bottom:3px">${r.username||"Unknown"}</div>
+      <div style="font-size:13px;color:var(--gold);font-weight:700">${f(r.points)} pts → ${r.reward}</div>
+      <div style="font-size:11px;color:var(--text2);margin-top:2px">${ts(r.created_at)}</div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:5px">
+      <button class="btn btngrn" data-id="${r.id}" onclick="aap(this.dataset.id)">✓ Approve</button>
+      <button class="btn btnred" data-id="${r.id}" onclick="arj(this.dataset.id)">✗ Reject</button>
+    </div>
+  </div>`).join("")}
+</div>
+<div class="asec fi">
+  <div class="asch"><h3>Manual Add</h3></div>
+  <div style="padding:14px 16px">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+      <input class="inp" placeholder="Username" oninput="UI.af.n=this.value" value="${UI.af.n}">
+      <input class="inp" type="number" placeholder="Points" oninput="UI.af.p=this.value" value="${UI.af.p}">
+    </div>
+    <div style="display:grid;grid-template-columns:1fr auto;gap:8px">
+      <input class="inp" placeholder="Reward e.g. $5 freeplay" oninput="UI.af.v=this.value" value="${UI.af.v}">
+      <button class="btn btngs" onclick="aar()">+ Add</button>
+    </div>
+  </div>
+</div>
+<div class="asec fi">
+  <div class="asch"><h3>All Players (${AU.length})</h3><button class="btn btng2" onclick="ala()">↻ Refresh</button></div>
+  ${AU.map(u=>`<div class="apit2">
+    <div style="width:34px;height:34px;border-radius:50%;background:rgba(255,187,0,0.1);border:1px solid rgba(255,187,0,0.2);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:var(--gold3);flex-shrink:0">${(u.username||"?")[0].toUpperCase()}</div>
+    <div style="flex:1;min-width:0">
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:2px">
+        <div style="font-size:13px;font-weight:700">${u.username||"Unknown"}</div>
+        <span class="badge ${tc(u.tier||"bronze")}" style="font-size:9px">${tl(u.tier||"bronze")}</span>
+      </div>
+      <div style="font-size:11px;color:var(--text2)">${f(u.points)} pts · Streak ${u.streak||0}d</div>
+    </div>
+    <button class="btn btng2" data-id="${u.id}" onclick="UI.au=this.dataset.id;UI.aa='';render()">Adjust</button>
+  </div>
+  ${UI.au===u.id?`<div class="adjf">
+    <span style="font-size:12px;color:var(--text2)">Adjust <strong style="color:var(--text)">${u.username}</strong>:</span>
+    <input class="inp" type="number" placeholder="+500 or -5000" style="flex:1;min-width:100px" oninput="UI.aa=this.value" value="${UI.aa}">
+    <button class="btn btngrn" data-id="${u.id}" onclick="aap2(this.dataset.id)">Apply</button>
+    <button class="btn btnred" onclick="UI.au=null;render()">Cancel</button>
+  </div>`:""}
+  `).join("")}
+</div>
+${AR.filter(r=>r.status!=="pending").length>0?`<div class="asec fi"><div class="asch"><h3>History</h3></div>${AR.filter(r=>r.status!=="pending").slice(0,15).map(r=>`<div class="apit2"><div style="flex:1"><div style="font-size:13px;font-weight:700">${r.username} — ${r.reward}</div><div style="font-size:11px;color:var(--text2)">${f(r.points)} pts · ${ts(r.created_at)}</div></div><span class="badge ${r.status==="done"?"bgreen":"bred"}">${r.status==="done"?"Fulfilled":"Rejected"}</span></div>`).join("")}</div>`:""}
+`;}
+function sr(){if(U.email!==ADM)return;db.channel('rr').on('postgres_changes',{event:'INSERT',schema:'public',table:'redemptions'},p=>{if(!AR.find(r=>r.id===p.new.id))AR.unshift(p.new);upb();if(UI.page==='admin')render();}).subscribe();}
+function req5(){rr2(5000,"$5 freeplay");}
+function req10(){rr2(10000,"$10 freeplay");}
+function req25(){rr2(25000,"$25 freeplay");}
+async function init(){sl('Loading RewardRush...');const{data:{session}}=await db.auth.getSession();if(session){U=session.user;await loadApp();}else{hl();sa();}db.auth.onAuthStateChange(async(ev,s)=>{if(ev==='SIGNED_IN'&&s&&document.getElementById('auth').style.display!=='none'){U=s.user;await loadApp();}else if(ev==='SIGNED_OUT')sa();});}
+init();
+
+</script>
+</body></html>
